@@ -1,0 +1,25 @@
+[Unit]
+Description=Unlock the encrypted home folder
+ConditionPathExists=/var/lib/home-vault/home.img
+After=local-fs.target plymouth-start.service systemd-udev-trigger.service
+# Nobody can log in (desktop autologin or text console) until this has finished.
+# At shutdown the order reverses: sessions end first, then the vault is locked.
+Before=systemd-user-sessions.service display-manager.service lightdm.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# Own text console for the prompt; messages go to the journal.
+StandardInput=tty-force
+TTYPath=/dev/tty8
+TTYReset=yes
+StandardOutput=journal
+StandardError=journal
+ExecStart=/usr/local/sbin/home-vault unlock
+ExecStop=/usr/local/sbin/home-vault lock
+# The script limits its own waiting time (30 seconds without a key press).
+TimeoutStartSec=infinity
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target
